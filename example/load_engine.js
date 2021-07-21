@@ -2,6 +2,8 @@ var load_engine = (function ()
 {
     "use strict";
     
+    var debugging = false;
+    
     function array_remove(arr, i, order_irrelevant)
     {
         var len = arr.length;
@@ -39,16 +41,17 @@ var load_engine = (function ()
         }
     }
     
-    function spawn_worker(path)
+    function spawn_worker(path, options)
     {
         var engine,
-            worker = {},
-            options = [];
+            worker = {};
+        
+        var args = options && options.args || [];
         
         function echo(data)
         {
             var str;
-            if (load_engine.log) {
+            if (debugging) {
                 console.log("echo: ",  data.toString())
             }
             if (worker.onmessage) {
@@ -67,10 +70,17 @@ var load_engine = (function ()
         }
         
         if (path.slice(-3).toLowerCase() === ".js") {
-            options.push(path);
+            args.push(path);
             path = process.execPath;
+            ///NOTE: Node.js v12 & v13 support WASM threads and shared memory; however, they need to be activated with command line flags.
+            ///      On versions of Node.js below v12, adding these options will cause Node.js to error.
+            ///      At some point in the future, the V8 engine should not need these flags anymore.
+            if (process.version.substr(1, 2) > 11) {
+                args.unshift("--experimental-wasm-bulk-memory");
+                args.unshift("--experimental-wasm-threads");
+            }
         }
-        engine = require("child_process").spawn(path, options, {stdio: "pipe"});
+        engine = require("child_process").spawn(path, args, {stdio: "pipe"});
         
         engine.stdout.on("data", echo);
         
@@ -84,20 +94,25 @@ var load_engine = (function ()
         
         worker.postMessage = function onin(str)
         {
-            if (load_engine.log) {
+            if (debugging) {
                 console.log("stdin: " + str)
             }
             engine.stdin.write(str + "\n");
         };
         
+        worker.terminate = function ()
+        {
+            engine.kill();
+        };
+        
         return worker;
     }
     
-    function new_worker(path)
+    function new_worker(path, options)
     {
         /// Is this Node.js?
         if (typeof global !== "undefined" && Object.prototype.toString.call(global.process) === "[object process]") {
-            return spawn_worker(path || require("path").join(__dirname, "src", "stockfish.js"));
+            return spawn_worker(path || require("path").join(__dirname, "src", "stockfish.js"), options);
         }
         
         path = path || "stockfish.js";
@@ -118,15 +133,12 @@ var load_engine = (function ()
         return line.substr(0, space_index);
     }
     
-    return function load_engine(engineOptions, cb)
+    return function load_engine(path, options)
     {
-        ///NOTE: We can set the path of the WASM file with the URL hash.
-        ///      If WebAssembly is not avaiable, use the ASM.JS version.
-        var path = typeof WebAssembly === "undefined" ? engineOptions.asm || engineOptions.engine : engineOptions.engine + (engineOptions.wasm ? "#" + engineOptions.wasm : "");
-        var worker = new_worker(path),
+        var worker = new_worker(path, options),
             engine = {started: Date.now()},
             que = [],
-            eval_regex = /Total Evaluation[\s\S]+\n$/i;
+            eval_regex = /Total Evaluation[\s\S]+\n$/;
         
         function determine_que_num(line, que)
         {
@@ -181,7 +193,7 @@ var load_engine = (function ()
                 return;
             }
             
-            if (load_engine.log) {
+            if (debugging) {
                 console.log("debug (onmessage): " + line)
             }
             
@@ -225,7 +237,7 @@ var load_engine = (function ()
                 /// isready
                 done = true;
                 engine.ready = true;
-            } else if (line.substr(0, 8) === "bestmove" && my_que.cmd !== "bench" ) {
+            } else if (line.substr(0, 8) === "bestmove" && my_que.cmd !== "bench") {
                 /// go [...]
                 done = true;
                 /// All "go" needs is the last line (use stream to get more)
@@ -269,7 +281,7 @@ var load_engine = (function ()
             
             cmd = String(cmd).trim();
             
-            if (load_engine.log) {
+            if (debugging) {
                 console.log("debug (send): " + cmd);
             }
             
@@ -298,7 +310,7 @@ var load_engine = (function ()
                 len = que.length;
             
             for (i = 0; i < len; i += 1) {
-                if (load_engine.log) {
+                if (debugging) {
                     console.log("debug (stop_moves): " + i, get_first_word(que[i].cmd))
                 }
                 /// We found a move that has not been stopped yet.
@@ -321,15 +333,7 @@ var load_engine = (function ()
                 worker = null;
                 engine.ready = undefined;
             }
-        }
-        
-        if (cb) {
-            engine.send("isready", function ()
-            {
-                engine.ready = true;
-                cb(engine);
-            });
-        }
+        };
         
         return engine;
     };
