@@ -110,6 +110,9 @@ stockfish.on("error", function (err)
     throw err;
 });
 
+var foundPerftParts = 0;
+var foundPerft = false;
+
 stockfish.stdout.on("data", function onstdout(data)
 {
     if (typeof data !== "string") {
@@ -118,28 +121,41 @@ stockfish.stdout.on("data", function onstdout(data)
     
     process.stdout.write(data);
     
-    if (data.indexOf("uciok") > -1) {
+    data.trim().split("\n").forEach(processLine);
+});
+
+function processLine(line)
+{
+    if (line === "uciok") {
         good("**Found uciok**");
         write("ucinewgame");
         write("isready");
         write("position startpos moves f2f4 e7e5 g1f3 d8h4");
+        write("go perft 4");
         write("eval");
         write("d");
         if (!params["no-multi-threading"]) {
             write("setoption name Threads value 5");
         }
     }
-    
-    if (data.indexOf("score cp ") > -1) {
-        score = Number(data.match(/score cp ([-\d.]+)/)[1]);
+    if (foundPerftParts === 0 && line === "g2g3: 35328" || foundPerftParts === 1 && line === "f3h4: 17003" || foundPerftParts === 2 && line === "Nodes searched: 52331") {
+        ++foundPerftParts;
+        
+        if (foundPerftParts === 3) {
+            good("**Found perft**");
+            foundPerft = true;
+        }
     }
-    if (data.indexOf("depth ") > -1) {
+    if (line.indexOf("score cp ") > -1) {
+        score = Number(line.match(/score cp ([-\d.]+)/)[1]);
+    }
+    if (line.indexOf("depth ") > -1) {
         /// When calling stop, the engine may output a shallower depth.
-        depthFound = Math.max(Number(data.match(/depth ([\d]+)/)[1]), depthFound);
+        depthFound = Math.max(Number(line.match(/depth ([\d]+)/)[1]), depthFound);
     }
-    
-    if (data.indexOf("Checkers:") > -1) {
-        if (data.indexOf("Checkers: h4") > -1) {
+    if (line.indexOf("Checkers: ") > -1) {
+        
+        if (line === "Checkers: h4") {
             good("**Found Checkers**");
             /// Make sure ponder works.
             write("go ponder");
@@ -151,9 +167,8 @@ stockfish.stdout.on("data", function onstdout(data)
             error("Cannot find valid legal uci moves.");
         }
     }
-    
-    if (data.indexOf("bestmove") > -1) {
-        if (data.indexOf("bestmove f3h4") > -1) {
+    if (line.indexOf("bestmove") > -1) {
+        if (line.indexOf("bestmove f3h4") > -1) {
             good("**Found bestmove**");
             if (score < minScore) {
                 error("Bad score. Got " + score + "; expected >= " + minScore);
@@ -162,12 +177,16 @@ stockfish.stdout.on("data", function onstdout(data)
                 error("Bad depth. Got " + depthFound + "; expected >= " + minDepth);
             }
             write("quit");
-            testCompletedCorrectly = true;
+            if (foundPerft) {
+                testCompletedCorrectly = true;
+            } else {
+                error("Did not find perft result");
+            }
         } else {
             error("Did not find expected move (h4).");
         }
     }
-});
+}
 
 stockfish.on("exit", function (code)
 {
