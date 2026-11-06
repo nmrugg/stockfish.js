@@ -145,7 +145,7 @@ if (isPthreadWorker) {
         {
             cmd = cmd.trim();
             /// Certain commands need to be blocked.
-            if (cmd.substring(0, 2) === "go" || cmd.substring(0, 9) === "setoption") {
+            if (cmd.substring(0, 2) === "go" || cmd.substring(0, 9) === "setoption" || cmd.substring(0, 10) === "ucinewgame") {
                 queue.push(cmd);
             } else {
                 sendCommand(cmd);

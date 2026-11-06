@@ -8,41 +8,9 @@ Clone this repository, then start the included web server:
 node examples/server.js
 ```
 
-On the first run, `get-engine.js` installs the current [`stockfish`](https://www.npmjs.com/package/stockfish) package into `examples/node_modules`.
-
-Then you can go to `http://localhost:9091/demo.html` to see a simple but working example of how to integrate stockfish.js into the frontend with a board, clocks, skill levels, and an evaluation readout. See `enginegame.js` and `loadEngine.js` to learn more.
-
-By default, `demo.html` loads `node_modules/stockfish/bin/stockfish.js`, which points at the full multi-threaded engine (about 94MB). To use a smaller engine, pass `stockfishjs` to `engineGame()` in the inline script at the bottom of `demo.html`:
-
-```js
-var game = engineGame({stockfishjs: "src/stockfish-19-lite-single.js"});
-```
+Then you can go to `http://localhost:9091/demo.html` for the full example: a board you can play on, with clocks, skill levels, an evaluation readout.
 
 You can also view `http://localhost:9091/` for a rudimentary example of how to send commands directly to the engine. See `index.html`.
-
-To load a particular engine in the plain console, use the `engine` query parameter (and, if you need it, `engineWasm`):
-
-```
-http://localhost:9091/?engine=/src/stockfish-19-lite-single.js
-```
-
-### Demo server options
-
-Run `node server.js --help` for the full list.
-
-| Option | Description |
-| --- | --- |
-| `-p`, `--port` | Port to listen to (default `9091`, or `443` with `--ssl`) |
-| `--cors` | Send the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers that the multi-threaded engines need |
-| `--coop` | Send only the `Cross-Origin-Opener-Policy` header |
-| `--coep` | Send only the `Cross-Origin-Embedder-Policy` header |
-| `--dir=DIR` | Which directory to serve files from (default: the `examples` directory) |
-| `--list` | List directory contents instead of returning 404 |
-| `--ssl` | Serve over HTTPS with a randomly generated self-signed key |
-| `--throttle=KBPS` | Limit responses to a maximum of kilobytes per second. Useful for testing download progress reporting |
-| `-h`, `--help` | Print the help |
-
-The demo server always sends the CORS headers, so the multi-threaded engines work out of the box. If you serve the files with a different web server, you will need to add those headers yourself to run them. See [the cross-origin isolation guide](https://web.dev/articles/cross-origin-isolation-guide).
 
 ## Node.js examples
 
@@ -80,7 +48,7 @@ The second argument is a function that will be called every time the engine emit
 
 ### The example scripts
 
-The `node_*.js` scripts are all runnable. Each one calls `get-engine.js` first, so the engine files are downloaded the first time you run one of them. All of them except `node_direct.js` take an optional engine keyword as their first argument, for example `node node_module.js lite-single`.
+The `node_*.js` scripts are all runnable.
 
 | File | What it demonstrates |
 | --- | --- |
@@ -88,8 +56,6 @@ The `node_*.js` scripts are all runnable. Each one calls `get-engine.js` first, 
 | `node_direct.js` | A fuller script built on the same interface: `eval`, `d`, MultiPV, and pondering. Takes a FEN or a list of moves on the command line instead of an engine keyword |
 | `node_abstraction.js` | The `loadEngine.js` abstraction: command queueing, streaming `info` lines, `stop`, and quitting |
 | `node_spawn.js` | The lowest level: spawn the engine with `child_process`, listen to stdout, write to stdin |
-| `loadEngine.js` | The abstraction layer itself, used by `index.html` and `node_abstraction.js` |
-| `enginegame.js` | The board and game logic used by `demo.html` |
 
 `node_abstraction.js` and `node_spawn.js` work with any UCI compatible engine, including native binaries.
 
@@ -132,7 +98,7 @@ loadEngine("stockfish.js", {onProgress: function (data) {
 });
 ```
 
-The `--throttle` option of the demo server makes this easy to see locally: run `node server.js --throttle=10240`, then open `demo.html`. (You may need to check `Disable cache` in DevTools to see the difference.)
+The `--throttle` option of the demo server makes this easy to see locally: run `node server.js --throttle=10240`, then open `demo.html` with `?engine=/node_modules/stockfish/bin/stockfish.js` (the full engine has the big WASM file). (You may need to check `Disable cache` in DevTools to see the difference.)
 
 <a href="/nmrugg/stockfish.js/blob/master/examples/loadEngine.js#L77-L98">See here for an example implementation.</a>
 
