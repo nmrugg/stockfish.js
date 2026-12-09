@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 var params = getParams({booleans: ["help", "h", "ssl", "list", "coop", "coep", "cors"]});
 params.cors = true;
-var url  = require("url");
 var p    = require("path");
 var fs   = require("fs");
 var qs   = require("querystring");
@@ -320,7 +319,7 @@ if (params.throttle) {
 createServer(function(req, res)
 {
     var filename;
-    var uri = qs.unescape(url.parse(req.url).pathname);
+    var uri = qs.unescape(new URL(req.url, "http://localhost").pathname);
     
     function showDir(filename)
     {
