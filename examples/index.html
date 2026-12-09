@@ -138,21 +138,19 @@ console.info = function (a)
     function getEnginePaths()
     {
         var enginePaths = {
-            js: "/src/stockfish.js",
-            wasm: "/src/stockfish.wasm"
+            js: "node_modules/stockfish/bin/stockfish-lite-single.js"
         };
         if (typeof params.engine === "string") {
             enginePaths.js = params.engine;
             if (!/\.js$/i.test(enginePaths.js)) {
                 enginePaths.js += ".js";
             }
-            if (typeof params.engineWasm === "string") {
-                enginePaths.wasm = params.engineWasm;
-                if (!/\.wasm$/i.test(enginePaths.wasm)) {
-                    enginePaths.wasm+= ".wasm";
-                }
-            } else {
-                enginePaths.wasm = enginePaths.js.replace(/\.js$/, "") + ".wasm";
+        }
+        ///NOTE: A WASM path is only necessary if it differs from the JS path.
+        if (typeof params.engineWasm === "string") {
+            enginePaths.wasm = params.engineWasm;
+            if (!/\.wasm$/i.test(enginePaths.wasm)) {
+                enginePaths.wasm += ".wasm";
             }
         }
         return enginePaths;
@@ -172,7 +170,8 @@ console.info = function (a)
         console.log("Loading engine: " + (Math.round(data.loaded / 1024 / 1024 * 100) / 100) + " MB", Math.floor(data.percent * 100) + "%" +  (data.etaText ? " (Speed: " + data.speedText + ", Time remaining: " + data.etaText + ")" : ""));
     }
     
-    var engine = loadEngine(enginePaths.js + "#" + enginePaths.wasm, {onProgress: onProgress}, function ()
+    /// If the WASM path does not match the JS path, a custom WASM path can be set by adding it to the URL hash.
+    var engine = loadEngine(enginePaths.js + (enginePaths.wasm ? "#" + enginePaths.wasm : ""), {onProgress: onProgress}, function ()
     {
         var time = performance.now();
         writeOutput("Engine is ready: " + time);
