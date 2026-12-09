@@ -50,7 +50,19 @@ var loadEngine = (function ()
         
         engine.on("error", function (err)
         {
+            if (options && options.onError && !engine.quit_called) {
+                options.onError(err);
+                return;
+            }
+            
             throw err;
+        });
+        
+        engine.on("exit", function (code)
+        {
+            if (options && options.onError && !engine.quit_called && code) {
+                options.onError(new Error("engine exited with code " + code));
+            }
         });
         
         worker.postMessage = function onin(str)
@@ -63,6 +75,7 @@ var loadEngine = (function ()
         
         worker.terminate = function ()
         {
+            engine.quit_called = true;
             engine.kill();
         };
         
@@ -73,6 +86,27 @@ var loadEngine = (function ()
     {
         var worker = new Worker(path);
         var channel;
+        
+        /// A 404 script, a failed wasm fetch, or a worker that dies on its own
+        /// all look like "the engine never started" unless we say otherwise.
+        if (options && options.onError)
+        {
+            worker.addEventListener("error", function (err)
+            {
+                if (!worker.reported_error && !worker.quit_called) {
+                    worker.reported_error = true;
+                    options.onError(err);
+                }
+            });
+            
+            worker.addEventListener("close", function ()
+            {
+                if (!worker.reported_error && !worker.quit_called) {
+                    worker.reported_error = true;
+                    options.onError(new Error("engine worker closed"));
+                }
+            });
+        }
         /// If Message Channels are supported, try to create a progress channel.
         if (options && options.onProgress && typeof MessageChannel === "function") {
             channel = new MessageChannel();
@@ -324,6 +358,8 @@ var loadEngine = (function ()
         engine.quit = function ()
         {
             if (worker && worker.terminate) {
+                /// terminate() fires "close"; that is not an engine failure.
+                worker.quit_called = true;
                 worker.terminate();
                 worker = null;
                 engine.ready = undefined;

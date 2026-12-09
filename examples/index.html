@@ -175,7 +175,7 @@ console.info = function (a)
     var engine = loadEngine(enginePaths.js + "#" + enginePaths.wasm, {onProgress: onProgress}, function ()
     {
         var time = performance.now();
-        console.log("Engine is ready: " + time);
+        writeOutput("Engine is ready: " + time);
     });
     
     function writeOutput(data)

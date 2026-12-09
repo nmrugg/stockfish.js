@@ -1,0 +1,473 @@
+/* ---------------------------------------------------------------------------
+ * Structure. One bar of controls across the top; below it, the board on the
+ * left (hugging its own width) and the panel on the right (taking the rest).
+ * ------------------------------------------------------------------------ */
+html, body {
+    margin: 0;
+    font-family: Lato, arial, sans;
+    /* The board is sized from the window, so the page never needs to scroll -
+       and a scrollbar appearing/disappearing as the panels change size makes
+       the whole layout oscillate. */
+    overflow: hidden;
+}
+
+.table {
+    display: table;
+    width: 100%;
+    border-spacing: 0;
+}
+.tr {
+    display: table-row;
+}
+.td {
+    display: table-cell;
+    vertical-align: top;
+}
+
+.board_cell {
+    /* width 0 + nowrap: this column is exactly as wide as the board. */
+    width: 0;
+    white-space: nowrap;
+    padding: 10px 14px;
+}
+
+.panel_cell {
+    width: 100%;
+    min-width: 250px;
+    position: relative;
+}
+
+.panelInner {
+    /* Absolutely placed inside the table cell so it has a definite height, which
+       the flex column below needs to give the move list the room that is left. */
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    bottom: 10px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.movesSlot {
+    flex: 1 1 auto;
+    min-height: 6em;
+}
+
+.clockRow {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+/* Setup mode's piece tray, under the board. */
+.pieceTray {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 9px 12px;
+    width: fit-content;
+    background: linear-gradient(#4b3e31, #2c241d);
+    border: 1px solid #1c1611;
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 2px 6px rgba(0, 0, 0, .45);
+}
+
+.trayRow {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.trayLabel {
+    width: 4em;
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #a3907a;
+}
+
+.trayPiece {
+    width: 34px;
+    height: 34px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    opacity: .82;
+    cursor: pointer;
+    color: #f2e8d8;
+    font-size: 20px;
+    text-align: center;
+    line-height: 32px;
+}
+
+.trayPiece:hover {
+    opacity: 1;
+    background-color: rgba(255, 250, 240, .1);
+}
+
+.trayPiece.placing {
+    opacity: 1;
+    border-color: #d8c08a;
+    background-color: rgba(255, 250, 240, .2);
+}
+
+.trayErase {
+    margin-left: 8px;
+    background-image: none;
+}
+
+/* While holding a tray piece, the board is a drop target. */
+.chess_board.placing,
+.chess_board.placing .square {
+    cursor: copy;
+}
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px 12px;
+    padding: 9px 12px;
+    background: linear-gradient(#4b3e31, #33291f);
+    border-bottom: 1px solid #1c1611;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+
+.ctrlGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 12px;
+    border-right: 1px solid #5b4c3c;
+}
+
+.ctrlLabel {
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #a3907a;
+}
+
+.gameInfoText {
+    margin-left: 4px;
+    font-size: 13px;
+}
+
+.clockRow {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 9px;
+}
+
+.loading {
+    font-size: 40px;
+    font-family: arial, sans, sans-serif;
+    opacity: .8;
+    pointer-events: none;
+}
+
+.hidden {
+    display: none;
+}
+
+.engineLines {
+    /* The pv text is nowrap, so left to itself it decides how wide its column
+       is and the page jumps as the search fills the lines in. width:0 keeps it
+       out of the column's sizing, min-width:100% then lets it fill the cell. */
+    width: 0;
+    min-width: 100%;
+    overflow: hidden;
+}
+
+.engineLine {
+    /* Fixed height: the rows are there before the search has anything to say,
+       so the page does not jump as the lines arrive. */
+    height: 21px;
+    line-height: 21px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.engineScore {
+    display: inline-block;
+    min-width: 3.4em;
+    font-family: impact, monospace, sans;
+    text-align: center;
+}
+
+.enginePreview {
+    position: fixed;
+    z-index: 100;
+    display: none;
+    /* It pops up over the line it came from; if it could take the pointer, the
+       move under it would get a mouseleave and the popup would strobe. */
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .65);
+}
+
+.center_table, .center_td {
+    width: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Skin. demo.css loads after board.css and moves_manager.css so these win
+ * without duplicating their structure.
+ * ------------------------------------------------------------------------ */
+body {
+    background: #2c241d;
+    background: linear-gradient(#382e24, #241e18);
+    color: #ddd1bf;
+}
+
+/* Buttons, selects and text boxes: brushed ivory with a bevel, and they
+   physically give when you press one. */
+button,
+select,
+input[type=text] {
+    font: inherit;
+    font-size: 13px;
+    color: #33291f;
+    background: linear-gradient(#fbf4e6, #ddd0b9);
+    border: 1px solid #7d6a52;
+    border-radius: 5px;
+    padding: 5px 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 2px rgba(0, 0, 0, .45);
+}
+
+button:hover,
+select:hover,
+input[type=text]:hover {
+    background: linear-gradient(#fffaf0, #e7dbc5);
+}
+
+button:active {
+    background: linear-gradient(#d5c8b0, #ece3d1);
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, .35);
+    transform: translateY(1px);
+}
+
+button:disabled {
+    color: #8b7c68;
+    background: linear-gradient(#e7ddcc, #cfc3ad);
+}
+
+.gameButton {
+    min-width: 96px;
+}
+
+.flipButton {
+    min-width: 60px;
+}
+
+.fenInput {
+    font-family: monospace, sans;
+    font-size: 12px;
+    flex: 1 1 22em;
+    min-width: 12em;
+    box-sizing: border-box;
+}
+
+.customTime {
+    width: 5em;
+    display: none;
+    font-family: monospace, sans;
+}
+
+/* Clocks: an ivory face and a dark one, like the two sides of the board. */
+.clock {
+    flex: 1;
+    text-align: center;
+    font-family: impact, monospace, sans;
+    font-size: 30px;
+    padding: 2px 8px;
+    border: 1px solid #1c1611;
+    border-radius: 5px;
+}
+
+.clock_white {
+    background: linear-gradient(#fffaf0, #dbcfb8);
+    color: #3a2f24;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+    box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(0, 0, 0, .4);
+}
+
+.clock_black {
+    background: linear-gradient(#4b3e31, #2a221b);
+    color: #f2e8d8;
+    text-shadow: 0 -1px 0 rgba(0, 0, 0, .6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 2px 5px rgba(0, 0, 0, .4);
+}
+
+/* The eval bar: black is the bar itself, and the slider is white's share,
+   anchored to the bottom so white grows upward when white is better. */
+.ratingContainer {
+    position: relative;
+    background: linear-gradient(#3d3126, #211b15);
+    border: 1px solid #1c1611;
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3), 0 2px 5px rgba(0, 0, 0, .4);
+}
+
+.ratingSlider {
+    /* Absolute, anchored to the bottom, so its percentage resolves against the
+       bar's height and white fills up from the bottom. */
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(#fffaf0, #ddd0b8);
+}
+
+.ratingCanvas {
+    /* The marks and numbers have to sit above both halves to stay readable. */
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+}
+
+/* The move list. */
+.movesTableContainer {
+    background: #2b231c;
+    border: 1px solid #1c1611;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, .55);
+}
+
+.moveNumCell {
+    background-color: #3a2f26;
+    color: #a3907a;
+    border-right: 1px solid #55483a;
+}
+
+.movew {
+    background-color: #463a2d;
+    color: #f2e8d8;
+}
+
+.moveRowOdd.movew {
+    background-color: #3d3227;
+}
+
+.moveb {
+    background-color: #2f271f;
+    color: #f2e8d8;
+    text-shadow: none;
+}
+
+.moveRowEven.moveb {
+    background-color: #372d24;
+}
+
+.selectedCell {
+    background: #8a6a3f !important;
+    color: #fff !important;
+}
+
+/* The engine lines. */
+.engineLine {
+    color: #cfc3b1;
+}
+
+.engineScore {
+    background: #f2e8d8;
+    color: #2b231c;
+    border-radius: 3px;
+    padding: 0 4px;
+    margin-right: 5px;
+}
+
+.enginePVMove:hover {
+    color: #fff;
+}
+
+/* The end-of-game card. */
+.board_modular_window {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: 23em;
+    max-width: 82vw;
+    padding: 20px 22px 18px;
+    background: linear-gradient(#4b3e31, #2a221b);
+    border: 1px solid #6b5844;
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .08);
+    color: #f2e8d8;
+    text-align: center;
+    font-size: 15px;
+}
+
+.dialogTitle {
+    font-family: impact, arial, sans;
+    font-size: 27px;
+    letter-spacing: .04em;
+    margin-bottom: 2px;
+}
+
+.dialogDetail {
+    color: #b9a98f;
+    margin-bottom: 16px;
+}
+
+.dialogButtons {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dialogButtons .gameButton {
+    min-width: 84px;
+}
+
+/* The promotion chooser: its icons are height:100%, so this one needs a height
+   of its own or they collapse to nothing. */
+.promotion_window {
+    width: 19em;
+    height: 6.5em;
+    padding: 1.7em .5em .5em;
+}
+
+.promotion_text {
+    top: .35em;
+    color: #b9a98f;
+    font-size: 13px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.promotion_icon {
+    height: 100%;
+    opacity: .92;
+    border-radius: 5px;
+}
+
+.promotion_icon:hover {
+    background-color: rgba(255, 250, 240, .18);
+    opacity: 1;
+}
+
+.xButton {
+    right: 6px;
+    top: 4px;
+    color: #b9a98f;
+    font-size: 19px;
+    padding: 2px 7px;
+}
+
+.xButton:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .1);
+}
