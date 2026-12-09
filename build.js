@@ -108,7 +108,6 @@ function minify(code)
             compress: {
                 passes: 2,
                 ecma: 2020,
-                drop_console: true,
             },
             format: {
                 ecma: 2020,
