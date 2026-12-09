@@ -152,7 +152,7 @@ function make_moves_el(parent, height_parent)
                 
                 rows[cur_row].placeholders = placeholders;
             }
-            //debugger;
+            
             if (!rows[cur_row]) {
                 need_to_add_placeholders = rows.length === 0;
                 clickable_cell = move_data.num_click ? " clickableCell" : "";

@@ -57,6 +57,7 @@ document.addEventListener("DOMContentLoaded", function onload()
     var default_sd_time = "1:00";
     var time_presets = ["1:00", "3:00", "5:00", "10:00"];
     var showing_loading;
+    var clockType;
     
     function error(str)
     {
@@ -675,6 +676,10 @@ document.addEventListener("DOMContentLoaded", function onload()
         
         /// set_board() also closes any open window (the game-over message) and
         /// rebuilds the pieces, so rewinding a finished game is the whole of it.
+        if (clockType === "sd") {
+            clock_manager.set_time("w", "sd", {time: game_history[ply].clock.w});
+            clock_manager.set_time("b", "sd", {time: game_history[ply].clock.b});
+        }
         board.set_board(game.fen());
         board.moves = moves;
         set_cur_pos_cmd();
@@ -1145,7 +1150,11 @@ document.addEventListener("DOMContentLoaded", function onload()
                         return starting_new_game = false;
                     }
                     
-                    game_history = [{turn: board.turn, pos: "position " + startpos}];
+                    game_history = [{
+                        turn: board.turn,
+                        pos: "position " + startpos,
+                        clock: {w: board.players.w.time, b: board.players.b.time},
+                    }];
                     
                     /// A FEN that says "move 20" should list its moves from 20.
                     moves_manager.set_move_offset(Number(start_fen().split(" ")[5]) - 1);
@@ -2035,6 +2044,7 @@ document.addEventListener("DOMContentLoaded", function onload()
         {
             options = options || {};
             
+            clockType = type;
             if (type === "sd") {
                 set_sd_time(color, options.time);
             } else if (type === "none") {
@@ -2533,7 +2543,15 @@ document.addEventListener("DOMContentLoaded", function onload()
         /// player.last_move_time
         ///NOTE: board.turn has already switched.
         color = board.turn === "b" ? "w" : "b";
-        game_history[ply] = {move: e.uci, san: e.san, ponder: e.ponder, turn: board.turn, pos: cur_pos_cmd, color: color};
+        game_history[ply] = {
+            move: e.uci,
+            san: e.san,
+            ponder: e.ponder,
+            turn: board.turn,
+            pos: cur_pos_cmd,
+            color: color,
+            clock: {w: board.players.w.time, b: board.players.b.time},
+        };
         
         if (board.players[color].has_time) {
             game_history[ply].move_time = board.players[color].last_move_time;
