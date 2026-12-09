@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <title>Stockfish.js Tester</title>
   <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <link rel="icon" href="favicon.svg">
+  <link href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAQAAAC1+jfqAAABPUlEQVQYGX3BSyyCAQAH8L+LxzFdIpt5fH21mTLRcPDYcmAulcchMzMHm4uD2XR1cMmYzYGTubTmYDmEgxzowoE0szbNaxE5ZJo88mfpy2v6/fCLGmpkoIUXXmiRQSc68b9sjRhUBXNE/FGMasgB0RNmmOImgFLoIUNSVrnDdD0e6ThXucVDfigNaPwDIVuk+UKYAFAwOB1l0vGbJuriAltjD/xku1P0QbUTp+SKlS/61zglMQpbEDYi/GJPzCWYFmCZA3kG880rJU46KXlmwyVKABT2N4bWOUwTreyllT00cYYHrD2VtyCly/jo5x5dnOcSPTyim4pbKJFmrHrq4iQXucYVznKMbVSe4Zu6kfspdtNCMy00c4irrPDhG13+g/0tRsk+2x9lh/hBVjQqbtf46k8MAd2usJzbhJR3I2PeKmgNzkYAAAAASUVORK5CYII=" type="image/png" rel="icon">
   <style>
     * {
         box-sizing: border-box;
@@ -202,7 +202,6 @@ console.info = function (a)
             } else {
                 dups[arr[i]] = 1;
                 arr.splice(i, 1);
-                //++i;
             }
         }
         return arr;
