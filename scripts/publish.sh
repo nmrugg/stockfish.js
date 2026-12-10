@@ -235,9 +235,10 @@ if [ "$DO_NPM" = 1 ]; then
     if ! npm whoami >/dev/null 2>&1; then
         probe "not logged in to npm; run 'npm login' (registry: $(npm config get registry))"
     fi
-    if npm view "$PKG_NAME@$VERSION" version >/dev/null 2>&1; then
-        probe "$PKG_NAME@$VERSION is already published to npm"
-    fi
+    # The "already published" check is NOT here: at this point $VERSION is
+    # still the version in package.json, so it would refuse a --patch/--minor/
+    # --major release on the strength of the version we are about to leave
+    # behind. It runs once the bump has been computed, below.
     NPM_LATEST="$(npm view "$PKG_NAME" dist-tags.latest 2>/dev/null || echo unknown)"
     if ! jq -e '.files // [] | index("bin/")' package.json >/dev/null; then
         fail "package.json files does not include bin/, so the package contains no engines"
@@ -323,6 +324,18 @@ fi
 
 TAG="v$VERSION"
 ENGINE_PREFIX="stockfish-$BUILD_VERSION"
+
+# --- Already published? ---------------------------------------------------
+# After the bump, so that --patch is judged against the version we intend to
+# publish and not against the one still sitting in package.json. A lookup that
+# fails for any other reason (offline, registry hiccup) leaves the check
+# silently unsatisfied, which is the safe direction: npm itself rejects a
+# version that already exists.
+if [ "$DO_NPM" = 1 ]; then
+    if npm view "$PKG_NAME@$VERSION" version >/dev/null 2>&1; then
+        probe "$PKG_NAME@$VERSION is already published to npm"
+    fi
+fi
 
 if [ "$NEW_BUILD_VERSION" != "$BUILD_VERSION" ]; then
     echo "buildVersion will change from $BUILD_VERSION to $NEW_BUILD_VERSION"
