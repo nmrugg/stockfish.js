@@ -15,7 +15,7 @@
   ],
   "dependencies": {},
   "devDependencies": {
-    "terser": "=5.51.2"
+    "terser": "=5.51.3"
   },
   "keywords": [
     "chess",
